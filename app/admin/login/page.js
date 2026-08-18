@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { LogIn, AlertCircle, Eye, EyeOff, Mail, Lock } from 'lucide-react';
+import { LogIn, AlertCircle, Eye, EyeOff, User, Lock } from 'lucide-react';
 import { BUSINESS } from '@/lib/constants';
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [form, setForm] = useState({ username: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
@@ -61,18 +61,18 @@ export default function AdminLoginPage() {
 
             <form onSubmit={onSubmit} className="mt-5 space-y-4">
               <div>
-                <label className="label" htmlFor="admin-email">Email Address</label>
+                <label className="label" htmlFor="admin-username">Username</label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
                   <input
-                    id="admin-email"
-                    type="email"
+                    id="admin-username"
+                    type="text"
                     required
-                    autoComplete="email"
+                    autoComplete="username"
                     className="input pl-10"
-                    placeholder="admin@example.com"
-                    value={form.email}
-                    onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                    placeholder="sachin"
+                    value={form.username}
+                    onChange={(e) => setForm((f) => ({ ...f, username: e.target.value }))}
                   />
                 </div>
               </div>

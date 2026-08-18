@@ -90,6 +90,17 @@ export default function Header({ categories = [] }) {
 
         {/* CTA */}
         <div className="hidden items-center gap-3 lg:flex">
+          {/* Desktop Search */}
+          <form action="/search" method="get" className="relative max-w-[180px] xl:max-w-[220px]">
+            <Icons.Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" />
+            <input
+              type="text"
+              name="q"
+              placeholder="Search products..."
+              className="w-full rounded-xl border border-border bg-surface/50 pl-9 pr-3 py-1.5 text-2xs font-medium text-ink-900 placeholder-ink-400 focus:border-circuit-500 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-circuit-100 transition-all"
+            />
+          </form>
+
           <a
             href={`tel:${BUSINESS.phones[0]}`}
             className="btn-call"
@@ -136,6 +147,17 @@ export default function Header({ categories = [] }) {
                   />
                 </div>
               </div>
+
+              {/* Mobile Search input */}
+              <form action="/search" method="get" onSubmit={() => setOpen(false)} className="relative px-3 mb-3">
+                <Icons.Search className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+                <input
+                  type="text"
+                  name="q"
+                  placeholder="Search products..."
+                  className="w-full rounded-xl border border-border bg-surface/50 pl-10 pr-3 py-2 text-xs font-medium text-ink-900 placeholder-ink-400 focus:border-circuit-500 focus:bg-paper focus:outline-none focus:ring-2 focus:ring-circuit-100 transition-all"
+                />
+              </form>
 
               {headerCategories.map((cat) => {
                 const Icon = getIconComponent(cat);

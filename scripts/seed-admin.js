@@ -1,29 +1,19 @@
 /**
- * Run once to create (or reset) the single admin user.
- * Usage: ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=yourpassword node scripts/seed-admin.js
- * Falls back to ADMIN_EMAIL from .env.local if ADMIN_PASSWORD is supplied via CLI env only.
+ * Run to seed/reset the admin user with username 'sachin' and password '123456'.
+ * Usage: node scripts/seed-admin.js
  */
 require('dotenv').config({ path: '.env.local' });
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const readline = require('readline');
 
 const AdminSchema = new mongoose.Schema(
   {
-    email: { type: String, unique: true, lowercase: true, trim: true },
+    username: { type: String, unique: true, lowercase: true, trim: true },
     passwordHash: String,
   },
   { timestamps: true }
 );
 const Admin = mongoose.models.Admin || mongoose.model('Admin', AdminSchema);
-
-function prompt(question) {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  return new Promise((resolve) => rl.question(question, (answer) => {
-    rl.close();
-    resolve(answer);
-  }));
-}
 
 async function main() {
   if (!process.env.MONGODB_URI) {
@@ -31,26 +21,26 @@ async function main() {
     process.exit(1);
   }
 
-  const email = process.env.ADMIN_EMAIL || (await prompt('Admin email: '));
-  const password = process.env.ADMIN_PASSWORD || (await prompt('Admin password: '));
-
-  if (!email || !password) {
-    console.error('Email and password are required.');
-    process.exit(1);
-  }
+  const username = 'sachin';
+  const password = '123456';
 
   await mongoose.connect(process.env.MONGODB_URI);
   console.log('Connected to MongoDB.');
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const admin = await Admin.findOneAndUpdate(
-    { email: email.toLowerCase() },
-    { email: email.toLowerCase(), passwordHash },
-    { upsert: true, new: true }
-  );
+  
+  // Clear any old admins first to avoid email/username collision issues
+  await Admin.deleteMany({});
+  
+  const admin = await Admin.create({
+    username,
+    passwordHash
+  });
 
-  console.log(`Admin user ready: ${admin.email}`);
-  console.log('(Also set ADMIN_EMAIL in .env.local to this email for reference.)');
+  console.log(`Admin user seeded successfully!`);
+  console.log(`Username: ${admin.username}`);
+  console.log(`Password: 123456`);
+  
   await mongoose.disconnect();
 }
 

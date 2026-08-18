@@ -3,13 +3,54 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Save, Plus, Trash2, Edit2, X, Eye, EyeOff, Folder, FileImage, Loader2 } from 'lucide-react';
+import { Save, Plus, Trash2, Edit2, X, Eye, EyeOff, Folder, FileImage, Loader2, SlidersHorizontal, Search } from 'lucide-react';
+import ConfirmDialog from './ConfirmDialog';
 
 export default function CategoriesManager({ categories }) {
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('active'); // 'active', 'inactive', 'all'
+  const [search, setSearch] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 6;
+
+  const [confirmState, setConfirmState] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    confirmText: 'Confirm',
+    isDanger: false,
+    onConfirm: null,
+  });
+
+  const filteredCategories = categories.filter((cat) => {
+    const term = search.toLowerCase().trim();
+    const matchesSearch = !term ||
+      cat.name?.toLowerCase().includes(term) ||
+      cat.description?.toLowerCase().includes(term) ||
+      cat.slug?.toLowerCase().includes(term);
+
+    let matchesStatus = true;
+    if (statusFilter === 'active') matchesStatus = cat.isActive !== false;
+    else if (statusFilter === 'inactive') matchesStatus = cat.isActive === false;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  const totalPages = Math.ceil(filteredCategories.length / itemsPerPage);
+  const paginatedCategories = filteredCategories.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
+  function handleSearchChange(e) {
+    setSearch(e.target.value);
+    setCurrentPage(1);
+  }
+
+  function handleStatusChange(e) {
+    setStatusFilter(e.target.value);
+    setCurrentPage(1);
+  }
 
   // Add Category form state
   const [newName, setNewName] = useState('');
@@ -127,8 +168,7 @@ export default function CategoriesManager({ categories }) {
   }
 
   // Delete category
-  async function deleteCategory(cat) {
-    if (!confirm(`Delete Category "${cat.name}"? This might break products associated with this category.`)) return;
+  async function triggerDelete(cat) {
     setBusyId(cat._id);
     try {
       const res = await fetch(`/api/categories/${cat._id}`, { method: 'DELETE' });
@@ -141,15 +181,63 @@ export default function CategoriesManager({ categories }) {
     }
   }
 
+  function deleteCategory(cat) {
+    if (cat.isActive !== false) {
+      setConfirmState({
+        isOpen: true,
+        title: 'Deactivate Category',
+        message: `Are you sure you want to deactivate category "${cat.name}"?\n\nIt will be hidden from public website menus, but any existing products in it will remain. You can permanently delete it later from the Inactive filter.`,
+        confirmText: 'Deactivate',
+        isDanger: false,
+        onConfirm: () => triggerDelete(cat),
+      });
+    } else {
+      setConfirmState({
+        isOpen: true,
+        title: 'Permanently Delete Category',
+        message: `Are you sure you want to permanently delete category "${cat.name}"?\n\nThis will completely delete this category from the database. Any linked products will no longer belong to a valid category. This action is IRREVERSIBLE.`,
+        confirmText: 'Delete Permanently',
+        isDanger: true,
+        onConfirm: () => triggerDelete(cat),
+      });
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Header action */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-ink-500">Add, edit, reorder or hide product categories.</p>
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3 flex-1">
+          {/* Search Category */}
+          <div className="relative flex-1 max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" />
+            <input
+              type="text"
+              placeholder="Search categories..."
+              value={search}
+              onChange={handleSearchChange}
+              className="input pl-9 py-1.5 text-xs bg-paper"
+            />
+          </div>
+
+          {/* Status Filter */}
+          <div className="flex items-center gap-2">
+            <select
+              value={statusFilter}
+              onChange={handleStatusChange}
+              className="input py-1.5 px-3 text-xs font-medium text-ink-900 bg-paper"
+            >
+              <option value="active">Active Only</option>
+              <option value="inactive">Inactive Only</option>
+              <option value="all">All Statuses</option>
+            </select>
+          </div>
+        </div>
+
         {!adding && (
           <button
             onClick={() => setAdding(true)}
-            className="btn-primary flex items-center gap-1.5 py-2 px-3 text-xs"
+            className="btn-primary flex items-center gap-1.5 py-2 px-3 text-xs shrink-0"
           >
             <Plus className="h-4 w-4" /> Add Category
           </button>
@@ -260,10 +348,10 @@ export default function CategoriesManager({ categories }) {
 
       {/* Category Grid list (responsive cards) */}
       <div className="grid gap-4 sm:grid-cols-2">
-        {categories.map((cat) => {
+        {paginatedCategories.map((cat) => {
           const isEditing = editingId === cat._id;
           const isBusy = busyId === cat._id;
-
+          
           if (isEditing) {
             return (
               <form
@@ -302,55 +390,42 @@ export default function CategoriesManager({ categories }) {
                       onChange={(e) => setEditOrder(Number(e.target.value))}
                     />
                   </div>
-                  <div className="flex items-center justify-center pt-5">
-                    <label className="flex items-center gap-1.5 text-xs text-ink-700 font-medium cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={editIsActive}
-                        onChange={(e) => setEditIsActive(e.target.checked)}
-                        className="rounded border-border text-circuit-500"
-                      />
-                      Active on Nav
-                    </label>
+                  <div>
+                    <label className="label text-2xs uppercase tracking-wider">Status</label>
+                    <button
+                      type="button"
+                      onClick={() => setEditIsActive((v) => !v)}
+                      className={`btn-outline w-full py-2.5 justify-center text-xs font-semibold ${
+                        editIsActive ? 'text-success-600 border-success-100 bg-success-50/50' : 'text-ink-500'
+                      }`}
+                    >
+                      {editIsActive ? 'Active' : 'Inactive'}
+                    </button>
                   </div>
                 </div>
 
                 <div>
                   <label className="label text-2xs uppercase tracking-wider">Description</label>
                   <textarea
-                    className="input"
-                    rows={2}
+                    className="input min-h-[70px] py-2 text-xs"
                     value={editDesc}
                     onChange={(e) => setEditDesc(e.target.value)}
                   />
                 </div>
 
                 <div>
-                  <label className="label text-2xs uppercase tracking-wider">Update Banner Image</label>
+                  <label className="label text-2xs uppercase tracking-wider">Banner Image</label>
                   <input
                     type="file"
                     accept="image/*"
                     onChange={(e) => setEditImageFile(e.target.files?.[0] || null)}
-                    className="input py-2 text-xs bg-paper"
+                    className="block w-full text-xs text-ink-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-circuit-50 file:text-circuit-700 hover:file:bg-circuit-100 cursor-pointer"
                   />
                 </div>
 
-                <div className="flex gap-2 justify-end pt-3 border-t border-border">
-                  <button
-                    type="button"
-                    onClick={() => setEditingId(null)}
-                    className="btn-outline py-1.5 px-3 text-xs bg-paper"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isBusy}
-                    className="btn-primary py-1.5 px-4 text-xs"
-                  >
-                    {isBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
-                  </button>
-                </div>
+                <button type="submit" disabled={isBusy} className="btn-primary w-full py-2 justify-center text-xs">
+                  {isBusy ? 'Saving...' : 'Save Category'}
+                </button>
               </form>
             );
           }
@@ -358,43 +433,25 @@ export default function CategoriesManager({ categories }) {
           return (
             <div
               key={cat._id}
-              className={`card overflow-hidden bg-paper flex flex-col justify-between transition hover:shadow-card-hover ${
-                cat.isActive === false ? 'opacity-80 border-dashed border-ink-300' : ''
+              className={`card flex flex-col justify-between overflow-hidden bg-paper ${
+                cat.isActive === false ? 'opacity-70 border-dashed border-ink-300' : ''
               }`}
             >
-              {/* Card Banner */}
-              <div className="relative h-28 w-full bg-surface">
+              {/* Image banner */}
+              <div className="relative aspect-[16/6] w-full overflow-hidden bg-surface border-b border-border">
                 {cat.image ? (
-                  <Image
-                    src={cat.image}
-                    alt={cat.name}
-                    fill
-                    sizes="(max-w-768px) 50vw, 25vw"
-                    className="object-cover"
-                  />
+                  <Image src={cat.image} alt={cat.name} fill sizes="380px" className="object-cover" />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-ink-300">
-                    <Folder className="h-10 w-10 opacity-30" />
-                  </div>
+                  <div className="flex h-full w-full items-center justify-center text-ink-300 text-xs">No image uploaded</div>
                 )}
-                {/* Order Badge */}
-                <span className="absolute top-2.5 left-2.5 rounded-lg bg-black/60 px-2 py-1 text-2xs font-extrabold text-white backdrop-blur-sm">
-                  Pos: {cat.displayOrder ?? 0}
+                <span className="absolute left-3 top-3 rounded-lg bg-black/60 px-2 py-0.5 text-3xs font-semibold text-white">
+                  Order: {cat.displayOrder}
                 </span>
-
-                {/* Visible status indicator */}
-                <button
-                  onClick={() => toggleActive(cat)}
-                  disabled={isBusy}
-                  className={`absolute top-2.5 right-2.5 rounded-xl p-1.5 backdrop-blur-sm transition ${
-                    cat.isActive !== false
-                      ? 'bg-circuit-500/80 text-white hover:bg-circuit-600'
-                      : 'bg-black/60 text-slate-300 hover:bg-black/80'
-                  }`}
-                  title={cat.isActive !== false ? 'Category is Active (Click to Hide)' : 'Category is Inactive (Click to Show)'}
-                >
-                  {cat.isActive !== false ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                </button>
+                <span className={`absolute right-3 top-3 rounded-lg px-2.5 py-0.5 text-3xs font-extrabold uppercase ${
+                  cat.isActive !== false ? 'bg-success-500 text-white' : 'bg-ink-500 text-white'
+                }`}>
+                  {cat.isActive !== false ? 'Active' : 'Inactive'}
+                </span>
               </div>
 
               {/* Card Body */}
@@ -420,19 +477,65 @@ export default function CategoriesManager({ categories }) {
                   <button
                     onClick={() => deleteCategory(cat)}
                     disabled={isBusy}
-                    className="btn-outline flex-1 py-1.5 text-2xs text-error-500 hover:bg-error-50 border-error-100 hover:border-error-200 flex items-center justify-center gap-1"
+                    className={`btn-outline flex-1 py-1.5 text-2xs flex items-center justify-center gap-1 ${
+                      cat.isActive !== false
+                        ? 'text-ink-600 border-border hover:bg-ink-50'
+                        : 'text-error-500 border-error-100 hover:bg-error-50 hover:border-error-200'
+                    }`}
                   >
-                    <Trash2 className="h-3 w-3" /> Delete
+                    <Trash2 className="h-3 w-3" /> {cat.isActive !== false ? 'Deactivate' : 'Delete'}
                   </button>
                 </div>
               </div>
             </div>
           );
         })}
-        {categories.length === 0 && (
-          <p className="text-sm text-ink-500 col-span-2 text-center py-10">No categories found in MongoDB database.</p>
+        {filteredCategories.length === 0 && (
+          <p className="text-sm text-ink-500 col-span-2 text-center py-10">No categories found matching query/status.</p>
         )}
       </div>
+
+      {/* Pagination controls */}
+      {totalPages > 1 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border border-border bg-paper p-4 rounded-2xl shadow-sm">
+          <p className="text-xs text-ink-500 font-medium">
+            Showing <span className="font-semibold">{Math.min(filteredCategories.length, (currentPage - 1) * itemsPerPage + 1)}</span> to{' '}
+            <span className="font-semibold">{Math.min(filteredCategories.length, currentPage * itemsPerPage)}</span> of{' '}
+            <span className="font-semibold">{filteredCategories.length}</span> categories
+          </p>
+          <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((c) => Math.max(1, c - 1))}
+              className="btn-outline px-3 py-1.5 text-xs bg-paper disabled:opacity-50 disabled:cursor-not-allowed select-none"
+            >
+              Previous
+            </button>
+            <span className="text-xs font-semibold px-3 text-ink-700">
+              Page {currentPage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage((c) => Math.min(totalPages, c + 1))}
+              className="btn-outline px-3 py-1.5 text-xs bg-paper disabled:opacity-50 disabled:cursor-not-allowed select-none"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={confirmState.isOpen}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        isDanger={confirmState.isDanger}
+        onConfirm={confirmState.onConfirm}
+        onClose={() => setConfirmState((s) => ({ ...s, isOpen: false }))}
+      />
     </div>
   );
 }

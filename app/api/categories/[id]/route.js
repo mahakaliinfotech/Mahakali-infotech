@@ -56,10 +56,21 @@ export async function DELETE(_request, { params }) {
   const conn = await dbConnect();
   if (!conn) return NextResponse.json({ error: 'Database is not configured yet.' }, { status: 503 });
 
-  const category = await Category.findByIdAndDelete(params.id);
+  const category = await Category.findById(params.id);
   if (!category) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+  if (category.isActive !== false) {
+    // Soft delete: set isActive to false (make it inactive)
+    category.isActive = false;
+    await category.save();
+    await invalidateAllPublicCache();
+    return NextResponse.json({ ok: true, softDeleted: true });
+  }
+
+  // Hard delete: permanently remove from database
+  await category.deleteOne();
 
   await invalidateAllPublicCache();
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, permanentlyDeleted: true });
 }

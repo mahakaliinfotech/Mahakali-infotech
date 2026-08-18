@@ -15,27 +15,37 @@ export default async function AdminDashboardPage() {
   return (
     <div>
       <h1 className="font-display text-2xl font-bold text-ink-900">Dashboard</h1>
-      <p className="mt-1 text-sm text-ink-500">A quick overview of your store.</p>
+      <p className="mt-1 text-sm text-ink-500">Quick overview and administration hub of Mahakali Infotech.</p>
 
       <div className="mt-6 grid gap-4 grid-cols-2 lg:grid-cols-4">
         {cards.map((card) => (
-          <Link key={card.label} href={card.href} className="card flex items-center gap-4 p-5 hover:shadow-glow transition-all duration-300">
-            <div className="rounded-xl bg-circuit-50 p-3 shrink-0">
-              <card.icon className="h-5 w-5 text-circuit-500" />
+          <Link 
+            key={card.label} 
+            href={card.href} 
+            className="card group flex items-center gap-4 p-6 hover:-translate-y-1 hover:shadow-glow bg-paper border border-border transition-all duration-300"
+          >
+            <div className="rounded-2xl bg-circuit-50 group-hover:bg-circuit-500 p-4 shrink-0 transition-colors duration-300">
+              <card.icon className="h-6 w-6 text-circuit-500 group-hover:text-white transition-colors duration-300" />
             </div>
-            <div className="min-w-0">
-              <p className="text-xl sm:text-2xl font-bold text-ink-900 leading-none">{card.value}</p>
-              <p className="text-xs sm:text-sm text-ink-500 mt-1 truncate">{card.label}</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-2xl sm:text-3xl font-extrabold text-ink-900 leading-none">{card.value}</p>
+              <p className="text-xs sm:text-sm font-semibold text-ink-600 mt-1 truncate">{card.label}</p>
+              <span className="text-2xs font-extrabold text-circuit-500 mt-2 block group-hover:translate-x-1 transform transition-transform duration-200">
+                View &amp; Edit &rarr;
+              </span>
             </div>
           </Link>
         ))}
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/admin/products/new" className="btn-primary py-2 px-4 text-xs">Add Product</Link>
-        <Link href="/admin/categories" className="btn-outline py-2 px-4 text-xs">Manage Categories</Link>
-        <Link href="/admin/gallery" className="btn-outline py-2 px-4 text-xs">Manage CCTV Gallery</Link>
-        <Link href="/admin/enquiries" className="btn-outline py-2 px-4 text-xs">View Enquiries</Link>
+      <div className="mt-10 border-t border-border pt-6">
+        <p className="text-xs font-bold uppercase tracking-wider text-ink-400 mb-4">Quick Actions</p>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/admin/products/new" className="btn-primary py-2.5 px-5 text-xs shadow-glow">Add New Product</Link>
+          <Link href="/admin/categories" className="btn-outline py-2.5 px-5 text-xs bg-paper">Manage Categories</Link>
+          <Link href="/admin/gallery" className="btn-outline py-2.5 px-5 text-xs bg-paper">Manage CCTV Gallery</Link>
+          <Link href="/admin/enquiries" className="btn-outline py-2.5 px-5 text-xs bg-paper">View Enquiries</Link>
+        </div>
       </div>
     </div>
   );

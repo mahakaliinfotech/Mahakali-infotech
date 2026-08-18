@@ -81,6 +81,15 @@ export async function DELETE(_request, { params }) {
   const product = await Product.findById(params.id);
   if (!product) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
+  if (product.isActive !== false) {
+    // Soft delete: set isActive to false (make it inactive)
+    product.isActive = false;
+    await product.save();
+    await invalidateAllPublicCache();
+    return NextResponse.json({ ok: true, softDeleted: true });
+  }
+
+  // Hard delete: permanently remove from database
   await Promise.all([
     ...product.images.map((m) => deleteMedia(m.public_id, 'image')),
     ...product.videos.map((m) => deleteMedia(m.public_id, 'video')),
@@ -89,5 +98,5 @@ export async function DELETE(_request, { params }) {
 
   await invalidateAllPublicCache();
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, permanentlyDeleted: true });
 }

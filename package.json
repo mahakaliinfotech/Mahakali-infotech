@@ -9,6 +9,7 @@
     "lint": "next lint",
     "seed:categories": "node scripts/seed-categories.js",
     "seed:products": "node scripts/seed-products.js",
+    "seed:clean": "node scripts/seed-clean.js",
     "seed:all": "node scripts/seed-categories.js && node scripts/seed-products.js",
     "seed:admin": "node scripts/seed-admin.js"
   },

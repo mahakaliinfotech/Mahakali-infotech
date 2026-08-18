@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Pencil, Trash2, ChevronDown, ChevronUp, Eye, EyeOff, Star, ShieldCheck, ShieldAlert, Package, Search, Filter } from 'lucide-react';
+import { Pencil, Trash2, ChevronDown, ChevronUp, Eye, EyeOff, Star, ShieldCheck, ShieldAlert, Package, Search, Filter, SlidersHorizontal } from 'lucide-react';
+import ConfirmDialog from './ConfirmDialog';
 
 function formatPrice(price) {
   return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(price);
@@ -14,17 +15,63 @@ export default function ProductsTable({ products, categories }) {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('active'); // 'active', 'inactive', 'all'
   const [busyId, setBusyId] = useState(null);
   const [expandedIds, setExpandedIds] = useState({}); // Track expanded descriptions
+  const [confirmState, setConfirmState] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    confirmText: 'Confirm',
+    isDanger: false,
+    onConfirm: null,
+  });
+
+  // Pagination state
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const filtered = useMemo(() => {
     return products.filter((p) => {
-      const matchesSearch = p.title.toLowerCase().includes(search.toLowerCase()) || 
-                            (p.brand && p.brand.toLowerCase().includes(search.toLowerCase()));
+      const term = search.toLowerCase().trim();
+      const matchesSearch = !term ||
+        p.title?.toLowerCase().includes(term) ||
+        p.brand?.toLowerCase().includes(term) ||
+        p.description?.toLowerCase().includes(term) ||
+        String(p.price).includes(term) ||
+        p.specifications?.some(
+          (s) => 
+            s.key?.toLowerCase().includes(term) || 
+            s.value?.toLowerCase().includes(term)
+        );
       const matchesCategory = !categoryFilter || p.category?._id === categoryFilter;
-      return matchesSearch && matchesCategory;
+      
+      let matchesStatus = true;
+      if (statusFilter === 'active') matchesStatus = p.isActive !== false;
+      else if (statusFilter === 'inactive') matchesStatus = p.isActive === false;
+
+      return matchesSearch && matchesCategory && matchesStatus;
     });
-  }, [products, search, categoryFilter]);
+  }, [products, search, categoryFilter, statusFilter]);
+
+  const totalPages = Math.ceil(filtered.length / itemsPerPage);
+  const paginatedProducts = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filtered.slice(start, start + itemsPerPage);
+  }, [filtered, currentPage, itemsPerPage]);
+
+  function handleSearchChange(e) {
+    setSearch(e.target.value);
+    setCurrentPage(1);
+  }
+  function handleCategoryChange(e) {
+    setCategoryFilter(e.target.value);
+    setCurrentPage(1);
+  }
+  function handleStatusChange(e) {
+    setStatusFilter(e.target.value);
+    setCurrentPage(1);
+  }
 
   // Toggle dynamic properties (inStock, isActive, isFeatured) via the API
   async function handleToggle(productId, field, currentValue) {
@@ -44,12 +91,39 @@ export default function ProductsTable({ products, categories }) {
     }
   }
 
-  async function deleteProduct(product) {
-    if (!confirm(`Delete "${product.title}"? This cannot be undone.`)) return;
+  async function triggerDelete(product) {
     setBusyId(product._id);
-    await fetch(`/api/products/${product._id}`, { method: 'DELETE' });
-    setBusyId(null);
-    router.refresh();
+    try {
+      const res = await fetch(`/api/products/${product._id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Delete request failed.');
+      router.refresh();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  function deleteProduct(product) {
+    if (product.isActive !== false) {
+      setConfirmState({
+        isOpen: true,
+        title: 'Deactivate Product',
+        message: `Are you sure you want to deactivate "${product.title}"?\n\nIt will be set as inactive and hidden from the public website. You can view inactive items by selecting "Inactive Only" in the status filter and permanently delete them there.`,
+        confirmText: 'Deactivate',
+        isDanger: false,
+        onConfirm: () => triggerDelete(product),
+      });
+    } else {
+      setConfirmState({
+        isOpen: true,
+        title: 'Permanently Delete Product',
+        message: `Are you sure you want to permanently delete "${product.title}"?\n\nThis will completely delete this product and erase its specifications, images, and videos from the system. This action is IRREVERSIBLE.`,
+        confirmText: 'Delete Permanently',
+        isDanger: true,
+        onConfirm: () => triggerDelete(product),
+      });
+    }
   }
 
   function toggleExpand(id) {
@@ -64,18 +138,33 @@ export default function ProductsTable({ products, categories }) {
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input
             className="input pl-10"
-            placeholder="Search products by title or brand..."
+            placeholder="Search products by title, brand, price, specs..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={handleSearchChange}
           />
         </div>
-        <div className="flex gap-2">
-          <div className="relative flex-1 sm:w-48 sm:flex-none">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          {/* Status Filter */}
+          <div className="relative flex-1 min-w-[130px] sm:w-40 sm:flex-none">
+            <SlidersHorizontal className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+            <select
+              className="input pl-10 pr-8 appearance-none py-2.5 text-xs font-medium text-ink-900 bg-paper"
+              value={statusFilter}
+              onChange={handleStatusChange}
+            >
+              <option value="active">Active Only</option>
+              <option value="inactive">Inactive Only</option>
+              <option value="all">All Statuses</option>
+            </select>
+          </div>
+
+          {/* Category Filter */}
+          <div className="relative flex-1 min-w-[140px] sm:w-44 sm:flex-none">
             <Filter className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
             <select
               className="input pl-10 pr-8 appearance-none py-2.5 text-xs font-medium text-ink-900 bg-paper"
               value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
+              onChange={handleCategoryChange}
             >
               <option value="">All Categories</option>
               {categories.map((c) => (
@@ -104,7 +193,7 @@ export default function ProductsTable({ products, categories }) {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((p) => {
+            {paginatedProducts.map((p) => {
               const isExpanded = expandedIds[p._id];
               return (
                 <>
@@ -253,7 +342,7 @@ export default function ProductsTable({ products, categories }) {
 
       {/* Mobile view: Stacked dynamic cards */}
       <div className="grid gap-4 md:hidden">
-        {filtered.map((p) => {
+        {paginatedProducts.map((p) => {
           const isExpanded = expandedIds[p._id];
           return (
             <div key={p._id} className="card p-4 space-y-4 hover:shadow-card bg-paper">
@@ -392,6 +481,48 @@ export default function ProductsTable({ products, categories }) {
           <div className="card p-8 text-center text-ink-500 bg-paper">No products found matching your query.</div>
         )}
       </div>
+
+      {/* Pagination controls */}
+      {totalPages > 1 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border border-border bg-paper p-4 rounded-2xl shadow-sm">
+          <p className="text-xs text-ink-500 font-medium">
+            Showing <span className="font-semibold">{Math.min(filtered.length, (currentPage - 1) * itemsPerPage + 1)}</span> to{' '}
+            <span className="font-semibold">{Math.min(filtered.length, currentPage * itemsPerPage)}</span> of{' '}
+            <span className="font-semibold">{filtered.length}</span> products
+          </p>
+          <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              disabled={currentPage === 1}
+              onClick={() => setCurrentPage((c) => Math.max(1, c - 1))}
+              className="btn-outline px-3 py-1.5 text-xs bg-paper disabled:opacity-50 disabled:cursor-not-allowed select-none"
+            >
+              Previous
+            </button>
+            <span className="text-xs font-semibold px-3 text-ink-700">
+              Page {currentPage} of {totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={currentPage === totalPages}
+              onClick={() => setCurrentPage((c) => Math.min(totalPages, c + 1))}
+              className="btn-outline px-3 py-1.5 text-xs bg-paper disabled:opacity-50 disabled:cursor-not-allowed select-none"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={confirmState.isOpen}
+        title={confirmState.title}
+        message={confirmState.message}
+        confirmText={confirmState.confirmText}
+        isDanger={confirmState.isDanger}
+        onConfirm={confirmState.onConfirm}
+        onClose={() => setConfirmState((s) => ({ ...s, isOpen: false }))}
+      />
     </div>
   );
 }

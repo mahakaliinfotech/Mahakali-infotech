@@ -30,14 +30,26 @@ const SORT_OPTIONS = [
 ];
 
 export default async function CategoryPage({ params, searchParams }) {
+  console.log('CategoryPage params:', params);
   const catMeta = getCategoryBySlug(params.category);
-  if (!catMeta) notFound();
+  if (!catMeta) {
+    console.log('Category not found for slug:', params.category);
+    notFound();
+  }
 
   const sort = searchParams?.sort || 'newest';
   const brand = searchParams?.brand || '';
+  const page = parseInt(searchParams?.page || '1', 10);
 
   const { products, brands } = await getProductsByCategorySlug(params.category, { sort, brand });
   const Icon = catMeta.icon;
+
+  // Paginate products
+  const itemsPerPage = 8;
+  const totalProducts = products.length;
+  const totalPages = Math.ceil(totalProducts / itemsPerPage);
+  const currentPage = Math.min(Math.max(page, 1), totalPages || 1);
+  const paginatedProducts = products.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <>
@@ -65,7 +77,7 @@ export default async function CategoryPage({ params, searchParams }) {
             {/* Product count */}
             <div className="mt-4 flex items-center gap-2">
               <span className="chip-glow">
-                {products.length} product{products.length !== 1 ? 's' : ''} found
+                {totalProducts} product{totalProducts !== 1 ? 's' : ''} found
               </span>
               {brand && (
                 <span className="chip">
@@ -122,13 +134,40 @@ export default async function CategoryPage({ params, searchParams }) {
       </div>
 
       <Section className="py-8 sm:py-10">
-        {products.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-4">
-            {products.map((product, i) => (
-              <Reveal key={product._id} delay={Math.min(i * 0.04, 0.24)}>
-                <Card product={product} categorySlug={catMeta.slug} />
-              </Reveal>
-            ))}
+        {paginatedProducts.length > 0 ? (
+          <div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-4">
+              {paginatedProducts.map((product, i) => (
+                <Reveal key={product._id} delay={Math.min(i * 0.04, 0.24)}>
+                  <Card product={product} categorySlug={catMeta.slug} />
+                </Reveal>
+              ))}
+            </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="mt-10 flex justify-center items-center gap-2 border-t border-border pt-6">
+                {currentPage > 1 && (
+                  <a
+                    href={`/${catMeta.slug}?sort=${sort}&brand=${brand}&page=${currentPage - 1}`}
+                    className="btn-outline px-3.5 py-1.5 text-xs bg-paper font-semibold hover:border-circuit-400 hover:text-circuit-600 transition-colors"
+                  >
+                    &larr; Previous
+                  </a>
+                )}
+                <span className="text-xs font-semibold px-4 text-ink-600">
+                  Page {currentPage} of {totalPages}
+                </span>
+                {currentPage < totalPages && (
+                  <a
+                    href={`/${catMeta.slug}?sort=${sort}&brand=${brand}&page=${currentPage + 1}`}
+                    className="btn-outline px-3.5 py-1.5 text-xs bg-paper font-semibold hover:border-circuit-400 hover:text-circuit-600 transition-colors"
+                  >
+                    Next &rarr;
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <Reveal>

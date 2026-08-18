@@ -69,6 +69,15 @@ export async function DELETE(_request, { params }) {
   const project = await Project.findById(params.id);
   if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
+  if (project.isActive !== false) {
+    // Soft delete: set isActive to false (make it inactive)
+    project.isActive = false;
+    await project.save();
+    await invalidateAllPublicCache();
+    return NextResponse.json({ ok: true, softDeleted: true });
+  }
+
+  // Hard delete: permanently remove from database
   try {
     await Promise.all(
       project.images.map((m) => deleteMedia(m.public_id, 'image'))
@@ -77,7 +86,7 @@ export async function DELETE(_request, { params }) {
 
     await invalidateAllPublicCache();
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, permanentlyDeleted: true });
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

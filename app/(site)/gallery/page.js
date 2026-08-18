@@ -14,8 +14,16 @@ export const metadata = {
   },
 };
 
-export default async function GalleryPage() {
+export default async function GalleryPage({ searchParams }) {
+  const page = parseInt(searchParams?.page || '1', 10);
   const projects = await getAllProjects(true);
+
+  // Paginate projects
+  const itemsPerPage = 6;
+  const totalProjects = projects.length;
+  const totalPages = Math.ceil(totalProjects / itemsPerPage);
+  const currentPage = Math.min(Math.max(page, 1), totalPages || 1);
+  const paginatedProjects = projects.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <>
@@ -47,8 +55,35 @@ export default async function GalleryPage() {
 
       {/* Main projects gallery */}
       <Section className="py-12 sm:py-16">
-        {projects.length > 0 ? (
-          <GalleryClient projects={projects} />
+        {paginatedProjects.length > 0 ? (
+          <div>
+            <GalleryClient projects={paginatedProjects} />
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="mt-12 flex justify-center items-center gap-2 border-t border-border pt-8">
+                {currentPage > 1 && (
+                  <a
+                    href={`/gallery?page=${currentPage - 1}`}
+                    className="btn-outline px-3.5 py-1.5 text-xs bg-paper font-semibold hover:border-circuit-400 hover:text-circuit-600 transition-colors"
+                  >
+                    &larr; Previous
+                  </a>
+                )}
+                <span className="text-xs font-semibold px-4 text-ink-600">
+                  Page {currentPage} of {totalPages}
+                </span>
+                {currentPage < totalPages && (
+                  <a
+                    href={`/gallery?page=${currentPage + 1}`}
+                    className="btn-outline px-3.5 py-1.5 text-xs bg-paper font-semibold hover:border-circuit-400 hover:text-circuit-600 transition-colors"
+                  >
+                    Next &rarr;
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
         ) : (
           <Reveal>
             <div className="flex flex-col items-center gap-5 rounded-3xl border border-dashed border-border bg-surface py-20 text-center">
@@ -60,14 +95,8 @@ export default async function GalleryPage() {
                   No projects showcased yet
                 </p>
                 <p className="mt-2 text-sm text-ink-500 max-w-sm">
-                  Our installation work will appear here soon. Want a quick consultation or installation quote?
+                  We will add some showcases of our completed CCTV systems soon. Keep checking back!
                 </p>
-                <a
-                  href="/contact"
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-circuit-500 px-5 py-2.5 text-sm font-semibold text-white shadow-glow hover:bg-circuit-600 transition-all"
-                >
-                  Contact Us Now
-                </a>
               </div>
             </div>
           </Reveal>

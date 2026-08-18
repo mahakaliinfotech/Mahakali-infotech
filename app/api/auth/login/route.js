@@ -4,10 +4,10 @@ import Admin from '@/models/Admin';
 import { comparePassword, signSession, SESSION_COOKIE } from '@/lib/auth';
 
 export async function POST(request) {
-  const { email, password } = await request.json();
+  const { username, password } = await request.json();
 
-  if (!email || !password) {
-    return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
+  if (!username || !password) {
+    return NextResponse.json({ error: 'Username and password are required' }, { status: 400 });
   }
 
   const conn = await dbConnect();
@@ -18,14 +18,14 @@ export async function POST(request) {
     );
   }
 
-  const admin = await Admin.findOne({ email: email.toLowerCase() });
+  const admin = await Admin.findOne({ username: username.toLowerCase() });
   const valid = admin && (await comparePassword(password, admin.passwordHash));
 
   if (!valid) {
-    return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
+    return NextResponse.json({ error: 'Invalid username or password' }, { status: 401 });
   }
 
-  const token = signSession({ sub: admin._id.toString(), email: admin.email });
+  const token = signSession({ sub: admin._id.toString(), username: admin.username });
 
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE, token, {
