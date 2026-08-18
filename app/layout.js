@@ -29,20 +29,61 @@ export const metadata = {
     'laptop shop Balasinor',
     'CCTV camera dealer Balasinor',
     'gaming PC Balasinor',
+    'trolley speaker Balasinor',
     'Mahakali Infotech',
+    'computer shop Balasinor Gujarat',
   ],
+  authors: [{ name: BUSINESS.name, url: siteUrl }],
+  creator: BUSINESS.name,
+  publisher: BUSINESS.name,
+  icons: {
+    icon: [
+      { url: '/images/fevicon.png', sizes: 'any', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+    shortcut: '/images/fevicon.png',
+  },
   openGraph: {
-    title: BUSINESS.name,
+    title: `${BUSINESS.name} — IT Products & Electronics in Balasinor`,
     description: BUSINESS.description,
     url: siteUrl,
     siteName: BUSINESS.name,
     locale: 'en_IN',
     type: 'website',
+    images: [
+      {
+        url: '/images/fevicon.png',
+        width: 400,
+        height: 400,
+        alt: `${BUSINESS.name} Logo`,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    title: `${BUSINESS.name} — IT Products & Electronics in Balasinor`,
+    description: BUSINESS.description,
+    images: ['/images/fevicon.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
   },
 };
 
 export const viewport = {
   themeColor: '#2f6feb',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
 };
 
 const jsonLd = {
@@ -50,6 +91,8 @@ const jsonLd = {
   '@type': 'LocalBusiness',
   name: BUSINESS.name,
   description: BUSINESS.description,
+  image: `${siteUrl}/images/fevicon.png`,
+  logo: `${siteUrl}/images/fevicon.png`,
   telephone: BUSINESS.phones.map((p) => `+91${p}`),
   email: BUSINESS.emails[0],
   address: {
@@ -66,6 +109,20 @@ const jsonLd = {
     longitude: BUSINESS.geo.lng,
   },
   url: siteUrl,
+  openingHoursSpecification: [
+    {
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+      opens: '09:00',
+      closes: '20:00',
+    },
+    {
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: ['Sunday'],
+      opens: '10:00',
+      closes: '17:00',
+    },
+  ],
 };
 
 export default function RootLayout({ children }) {

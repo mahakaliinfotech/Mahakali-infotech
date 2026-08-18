@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { Phone, ArrowRight, ShieldCheck, Wrench, Zap, Award, Star, Users, MapPin, ChevronRight } from 'lucide-react';
 import Section from '@/components/Section';
 import Button from '@/components/Button';
@@ -119,9 +120,16 @@ export default async function HomePage() {
 
                   <div className="p-8">
                     <div className="mb-6 flex items-center gap-3">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-circuit-500 shadow-glow animate-float">
-                        <Zap className="h-6 w-6 text-white" />
-                      </div>
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl shadow-glow animate-float">
+                      <Image
+                        src="/images/fevicon.png"
+                        alt="Mahakali Infotech"
+                        fill
+                        sizes="48px"
+                        className="object-contain"
+                        priority
+                      />
+                    </div>
                       <div>
                         <p className="font-display text-lg font-bold text-ink-900">{BUSINESS.name}</p>
                         <p className="text-xs text-ink-500">Balasinor, Gujarat</p>
@@ -281,7 +289,7 @@ export default async function HomePage() {
                 </div>
                 <div className="flex shrink-0 flex-col gap-2 sm:items-end">
                   <Link
-                    href="/category/cctv-cameras"
+                    href="/cctv-cameras"
                     className="btn-glass whitespace-nowrap"
                     id="cctv-cta-btn"
                   >
@@ -328,7 +336,7 @@ export default async function HomePage() {
                 </Link>
                 <a
                   href={`tel:${BUSINESS.phones[0]}`}
-                  className="btn border border-white/20 bg-white/8 text-white backdrop-blur-sm hover:bg-white/15 hover:-translate-y-0.5"
+                  className="btn border border-white/20 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 hover:-translate-y-0.5"
                   id="contact-call-btn"
                 >
                   <Phone className="h-4 w-4" /> {BUSINESS.phones[0]}

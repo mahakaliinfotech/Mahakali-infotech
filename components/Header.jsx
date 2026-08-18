@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Menu, X, Phone, Zap } from 'lucide-react';
+import Image from 'next/image';
+import { Menu, X, Phone } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BUSINESS, CATEGORIES } from '@/lib/constants';
 
@@ -27,11 +28,18 @@ export default function Header() {
       <div className="container-shop flex h-16 items-center justify-between">
 
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-circuit-500 shadow-glow transition-all duration-200 group-hover:shadow-glow-lg group-hover:scale-105">
-            <Zap className="h-4 w-4 text-white" />
+        <Link href="/" className="flex items-center gap-2.5 group" id="header-logo">
+          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg transition-transform duration-200 group-hover:scale-105">
+            <Image
+              src="/images/fevicon.png"
+              alt="Mahakali Infotech Logo"
+              fill
+              sizes="36px"
+              className="object-contain"
+              priority
+            />
           </div>
-          <span className="font-display text-lg font-bold text-ink-900 group-hover:text-circuit-600 transition-colors duration-200">
+          <span className="font-display text-lg font-bold text-ink-900 group-hover:text-circuit-600 transition-colors duration-200 hidden sm:block">
             {BUSINESS.name}
           </span>
         </Link>
@@ -41,7 +49,7 @@ export default function Header() {
           {CATEGORIES.map((cat) => (
             <Link
               key={cat.slug}
-              href={`/category/${cat.slug}`}
+              href={`/${cat.slug}`}
               className="relative rounded-lg px-3 py-2 text-sm font-medium text-ink-700 transition-all duration-200 hover:text-circuit-500 hover:bg-circuit-50 group"
             >
               {cat.shortName}
@@ -68,7 +76,7 @@ export default function Header() {
         <div className="hidden items-center gap-3 lg:flex">
           <a
             href={`tel:${BUSINESS.phones[0]}`}
-            className="btn-call animate-pulse-glow"
+            className="btn-call"
             id="header-call-btn"
           >
             <Phone className="h-4 w-4" />
@@ -100,10 +108,24 @@ export default function Header() {
             className="overflow-hidden border-t border-border bg-paper/95 backdrop-blur-lg lg:hidden"
           >
             <div className="container-shop flex flex-col gap-0.5 py-3">
+              {/* Logo row in mobile menu */}
+              <div className="flex items-center gap-3 px-3 py-2 mb-2 border-b border-border">
+                <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-lg">
+                  <Image
+                    src="/images/fevicon.png"
+                    alt="Mahakali Infotech"
+                    fill
+                    sizes="32px"
+                    className="object-contain"
+                  />
+                </div>
+                <span className="font-display text-sm font-bold text-ink-900">{BUSINESS.name}</span>
+              </div>
+
               {CATEGORIES.map((cat) => (
                 <Link
                   key={cat.slug}
-                  href={`/category/${cat.slug}`}
+                  href={`/${cat.slug}`}
                   onClick={() => setOpen(false)}
                   className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 transition-all hover:bg-circuit-50 hover:text-circuit-500"
                 >
