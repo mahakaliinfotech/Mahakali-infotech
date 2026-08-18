@@ -26,20 +26,16 @@ export default function Sidebar() {
   return (
     <aside className="flex h-full w-60 shrink-0 flex-col border-r border-border bg-paper">
       {/* Brand */}
-      <div className="flex items-center gap-3 border-b border-border px-4 py-4">
-        <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-border bg-surface">
+      <div className="flex items-center border-b border-border px-4 py-3">
+        <div className="relative h-10 w-36 shrink-0 overflow-hidden">
           <Image
-            src="/images/fevicon.png"
+            src="/images/logo.jpeg"
             alt="Mahakali Infotech"
             fill
-            sizes="36px"
-            className="object-contain"
+            sizes="144px"
+            className="object-contain object-left"
             priority
           />
-        </div>
-        <div>
-          <p className="font-display text-sm font-bold text-ink-900 leading-tight">Mahakali Infotech</p>
-          <p className="text-xs text-ink-500">Admin Panel</p>
         </div>
       </div>
 

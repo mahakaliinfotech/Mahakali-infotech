@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import Badge from '@/components/Badge';
+import { getOptimizedMediaUrl } from '@/lib/cloudinary-client';
 
 function formatPrice(price) {
   return new Intl.NumberFormat('en-IN', {
@@ -25,7 +26,7 @@ export default function Card({ product, categorySlug }) {
         {image ? (
           <>
             <Image
-              src={image}
+              src={getOptimizedMediaUrl(image)}
               alt={`${product.title}${product.brand ? ` - ${product.brand}` : ''} - Mahakali Infotech`}
               fill
               sizes="(max-width: 768px) 50vw, 25vw"

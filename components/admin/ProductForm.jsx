@@ -15,6 +15,7 @@ export default function ProductForm({ categories, product }) {
   const [price, setPrice] = useState(product?.price ?? '');
   const [description, setDescription] = useState(product?.description || '');
   const [inStock, setInStock] = useState(product?.inStock ?? true);
+  const [isActive, setIsActive] = useState(product?.isActive ?? true);
   const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
   const [specs, setSpecs] = useState(product?.specifications?.length ? product.specifications : [{ key: '', value: '' }]);
   const [existingMedia, setExistingMedia] = useState([...(product?.images || []), ...(product?.videos || [])]);
@@ -52,6 +53,7 @@ export default function ProductForm({ categories, product }) {
       form.set('price', price);
       form.set('description', description);
       form.set('inStock', String(inStock));
+      form.set('isActive', String(isActive));
       form.set('isFeatured', String(isFeatured));
       form.set('specifications', JSON.stringify(specs.filter((s) => s.key && s.value)));
       newImages.forEach((file) => form.append('images', file));
@@ -103,10 +105,14 @@ export default function ProductForm({ categories, product }) {
         <textarea className="input" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
 
-      <div className="flex gap-6">
+      <div className="flex flex-wrap gap-6">
         <label className="flex items-center gap-2 text-sm text-ink-700">
           <input type="checkbox" checked={inStock} onChange={(e) => setInStock(e.target.checked)} />
           In Stock
+        </label>
+        <label className="flex items-center gap-2 text-sm text-ink-700">
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+          Visible / Active on Site
         </label>
         <label className="flex items-center gap-2 text-sm text-ink-700">
           <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />

@@ -4,6 +4,7 @@ import Product from '@/models/Product';
 import { getSession } from '@/lib/auth';
 import { uploadMedia } from '@/lib/cloudinary';
 import { slugify } from '@/lib/slugify';
+import { invalidateAllPublicCache } from '@/lib/cache';
 
 export async function GET(request) {
   const conn = await dbConnect();
@@ -41,28 +42,30 @@ export async function POST(request) {
 
   const specifications = JSON.parse(form.get('specifications') || '[]');
 
-  const imageFiles = form.getAll('images').filter((f) => f instanceof File && f.size > 0);
-  const videoFiles = form.getAll('videos').filter((f) => f instanceof File && f.size > 0);
-
-  const images = await Promise.all(
-    imageFiles.map(async (file) => {
-      const buffer = Buffer.from(await file.arrayBuffer());
-      return uploadMedia(buffer, 'mahakali-infotech/products', 'image');
-    })
-  );
-  const videos = await Promise.all(
-    videoFiles.map(async (file) => {
-      const buffer = Buffer.from(await file.arrayBuffer());
-      return uploadMedia(buffer, 'mahakali-infotech/products', 'video');
-    })
-  );
-
   const baseSlug = slugify(title);
   let slug = baseSlug;
   let i = 1;
   while (await Product.exists({ slug })) {
     slug = `${baseSlug}-${i++}`;
   }
+
+  const imageFiles = form.getAll('images').filter((f) => f instanceof File && f.size > 0);
+  const videoFiles = form.getAll('videos').filter((f) => f instanceof File && f.size > 0);
+
+  const images = await Promise.all(
+    imageFiles.map(async (file, idx) => {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const publicId = `${slug}-img-${idx + 1}-${Date.now()}`;
+      return uploadMedia(buffer, 'mahakali-infotech/products', 'image', publicId);
+    })
+  );
+  const videos = await Promise.all(
+    videoFiles.map(async (file, idx) => {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const publicId = `${slug}-vid-${idx + 1}-${Date.now()}`;
+      return uploadMedia(buffer, 'mahakali-infotech/products', 'video', publicId);
+    })
+  );
 
   const product = await Product.create({
     title,
@@ -75,8 +78,11 @@ export async function POST(request) {
     videos,
     isFeatured: form.get('isFeatured') === 'true',
     inStock: form.get('inStock') !== 'false',
+    isActive: form.get('isActive') !== 'false',
     specifications,
   });
+
+  await invalidateAllPublicCache();
 
   return NextResponse.json({ product }, { status: 201 });
 }

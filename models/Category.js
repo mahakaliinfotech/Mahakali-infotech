@@ -7,6 +7,7 @@ const CategorySchema = new mongoose.Schema(
     description: { type: String, default: '' },
     image: { type: String, default: '' },
     displayOrder: { type: Number, default: 0 },
+    isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
 );

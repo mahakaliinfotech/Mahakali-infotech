@@ -37,22 +37,19 @@ export default function AdminLoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center hero-bg grid-bg px-4">
       <div className="w-full max-w-sm">
-        {/* Logo card */}
+        {/* Logo */}
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <div className="relative h-20 w-20 overflow-hidden rounded-2xl border border-border bg-paper shadow-card">
+          <div className="relative h-24 w-64 overflow-hidden rounded-2xl border border-border bg-paper shadow-card">
             <Image
-              src="/images/fevicon.png"
+              src="/images/bg2.png"
               alt="Mahakali Infotech Logo"
               fill
-              sizes="80px"
-              className="object-contain p-1"
+              sizes="256px"
+              className="object-contain p-2"
               priority
             />
           </div>
-          <div>
-            <p className="font-display text-xl font-bold text-ink-900">{BUSINESS.name}</p>
-            <p className="text-sm text-ink-500">Admin Panel</p>
-          </div>
+          <p className="text-sm text-ink-500">Admin Panel</p>
         </div>
 
         {/* Login card */}

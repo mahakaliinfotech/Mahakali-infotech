@@ -4,18 +4,30 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Menu, X, Phone } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { BUSINESS, CATEGORIES } from '@/lib/constants';
+import { AnimatePresence, motion } from 'framer-motion';
+import { BUSINESS, CATEGORIES as DEFAULT_CATEGORIES } from '@/lib/constants';
+import * as Icons from 'lucide-react';
 
-export default function Header() {
+export default function Header({ categories = [] }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const headerCategories = categories.length > 0 ? categories : DEFAULT_CATEGORIES;
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 12);
     window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
   }, []);
+
+  // Helper to get category icon component dynamically
+  const getIconComponent = (cat) => {
+    if (cat.icon && typeof cat.icon !== 'string') {
+      return cat.icon;
+    }
+    const iconName = cat.iconName || '';
+    const IconComponent = Icons[iconName];
+    return IconComponent || Icons.Package;
+  };
 
   return (
     <header
@@ -28,34 +40,38 @@ export default function Header() {
       <div className="container-shop flex h-16 items-center justify-between">
 
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group" id="header-logo">
-          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg transition-transform duration-200 group-hover:scale-105">
+        <Link href="/" className="flex items-center group" id="header-logo">
+          <div className="relative h-12 w-44 shrink-0 overflow-hidden transition-opacity duration-200 group-hover:opacity-90">
             <Image
-              src="/images/fevicon.png"
-              alt="Mahakali Infotech Logo"
+              src="/images/bg2.png"
+              alt="Mahakali Infotech"
               fill
-              sizes="36px"
-              className="object-contain"
+              sizes="176px"
+              className="object-contain object-left"
               priority
             />
           </div>
-          <span className="font-display text-lg font-bold text-ink-900 group-hover:text-circuit-600 transition-colors duration-200 hidden sm:block">
-            {BUSINESS.name}
-          </span>
         </Link>
 
         {/* Desktop nav */}
         <nav className="hidden items-center gap-1 lg:flex">
-          {CATEGORIES.map((cat) => (
+          {headerCategories.map((cat) => (
             <Link
               key={cat.slug}
               href={`/${cat.slug}`}
               className="relative rounded-lg px-3 py-2 text-sm font-medium text-ink-700 transition-all duration-200 hover:text-circuit-500 hover:bg-circuit-50 group"
             >
-              {cat.shortName}
+              {cat.shortName || cat.name}
               <span className="absolute bottom-1 left-3 right-3 h-0.5 origin-left scale-x-0 rounded-full bg-circuit-500 transition-transform duration-200 group-hover:scale-x-100" />
             </Link>
           ))}
+          <Link
+            href="/gallery"
+            className="relative rounded-lg px-3 py-2 text-sm font-medium text-ink-700 transition-all duration-200 hover:text-circuit-500 hover:bg-circuit-50 group"
+          >
+            Gallery
+            <span className="absolute bottom-1 left-3 right-3 h-0.5 origin-left scale-x-0 rounded-full bg-circuit-500 transition-transform duration-200 group-hover:scale-x-100" />
+          </Link>
           <Link
             href="/about"
             className="relative rounded-lg px-3 py-2 text-sm font-medium text-ink-700 transition-all duration-200 hover:text-circuit-500 hover:bg-circuit-50 group"
@@ -110,29 +126,38 @@ export default function Header() {
             <div className="container-shop flex flex-col gap-0.5 py-3">
               {/* Logo row in mobile menu */}
               <div className="flex items-center gap-3 px-3 py-2 mb-2 border-b border-border">
-                <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-lg">
+                <div className="relative h-10 w-36 shrink-0 overflow-hidden">
                   <Image
-                    src="/images/fevicon.png"
-                    alt="Mahakali Infotech"
+                    src="/images/bg2.png"
+                    alt="Mahakali Infotech Logo"
                     fill
-                    sizes="32px"
-                    className="object-contain"
+                    sizes="144px"
+                    className="object-contain object-left"
                   />
                 </div>
-                <span className="font-display text-sm font-bold text-ink-900">{BUSINESS.name}</span>
               </div>
 
-              {CATEGORIES.map((cat) => (
-                <Link
-                  key={cat.slug}
-                  href={`/${cat.slug}`}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 transition-all hover:bg-circuit-50 hover:text-circuit-500"
-                >
-                  <cat.icon className="h-4 w-4 text-ink-500" />
-                  {cat.shortName}
-                </Link>
-              ))}
+              {headerCategories.map((cat) => {
+                const Icon = getIconComponent(cat);
+                return (
+                  <Link
+                    key={cat.slug}
+                    href={`/${cat.slug}`}
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 transition-all hover:bg-circuit-50 hover:text-circuit-500"
+                  >
+                    <Icon className="h-4 w-4 text-ink-500" />
+                    {cat.shortName || cat.name}
+                  </Link>
+                );
+              })}
+              <Link
+                href="/gallery"
+                onClick={() => setOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-sm font-medium text-ink-700 transition-all hover:bg-circuit-50 hover:text-circuit-500"
+              >
+                Gallery
+              </Link>
               <Link
                 href="/about"
                 onClick={() => setOpen(false)}

@@ -28,6 +28,7 @@ const ProductSchema = new mongoose.Schema(
     videos: { type: [MediaSchema], default: [] },
     isFeatured: { type: Boolean, default: false },
     inStock: { type: Boolean, default: true },
+    isActive: { type: Boolean, default: true },
     specifications: { type: [SpecSchema], default: [] },
   },
   { timestamps: true }

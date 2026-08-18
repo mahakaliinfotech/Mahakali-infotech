@@ -119,21 +119,18 @@ export default async function HomePage() {
                   <div className="h-1.5 w-full bg-gradient-to-r from-circuit-500 via-electric-500 to-amber-500" />
 
                   <div className="p-8">
-                    <div className="mb-6 flex items-center gap-3">
-                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl shadow-glow animate-float">
-                      <Image
-                        src="/images/fevicon.png"
-                        alt="Mahakali Infotech"
-                        fill
-                        sizes="48px"
-                        className="object-contain"
-                        priority
-                      />
-                    </div>
-                      <div>
-                        <p className="font-display text-lg font-bold text-ink-900">{BUSINESS.name}</p>
-                        <p className="text-xs text-ink-500">Balasinor, Gujarat</p>
+                    <div className="mb-6 flex flex-col items-start gap-1">
+                      <div className="relative h-14 w-48 shrink-0 overflow-hidden shadow-glow animate-float">
+                        <Image
+                          src="/images/bg2.png"
+                          alt="Mahakali Infotech"
+                          fill
+                          sizes="192px"
+                          className="object-contain object-left"
+                          priority
+                        />
                       </div>
+                      <p className="text-3xs uppercase tracking-wider text-ink-400 font-semibold ml-1">Balasinor, Gujarat</p>
                     </div>
 
                     {/* Category grid */}

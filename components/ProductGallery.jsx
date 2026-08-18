@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import clsx from 'clsx';
+import { getOptimizedMediaUrl } from '@/lib/cloudinary-client';
 
 export default function ProductGallery({ images, videos = [], title }) {
   const media = [
@@ -22,38 +23,42 @@ export default function ProductGallery({ images, videos = [], title }) {
 
   return (
     <div>
-      <div className="group relative aspect-square w-full overflow-hidden rounded-2xl border border-border bg-surface">
+      <div className="group relative aspect-square w-full overflow-hidden rounded-2xl border border-border bg-paper shadow-sm">
         {current.type === 'image' ? (
           <Image
-            src={current.url}
+            src={getOptimizedMediaUrl(current.url)}
             alt={title}
             fill
-            sizes="(max-width: 1024px) 100vw, 50vw"
+            sizes="(max-w: 1024px) 100vw, 50vw"
             className="object-contain transition duration-300 group-hover:scale-105"
             priority
           />
         ) : (
           // eslint-disable-next-line jsx-a11y/media-has-caption
-          <video src={current.url} controls className="h-full w-full object-contain" />
+          <video 
+            src={getOptimizedMediaUrl(current.url)} 
+            controls 
+            className="h-full w-full object-contain rounded-2xl bg-black" 
+          />
         )}
       </div>
 
       {media.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto">
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-thin">
           {media.map((m, i) => (
             <button
               key={m.public_id}
               type="button"
               onClick={() => setActive(i)}
               className={clsx(
-                'relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border',
-                i === active ? 'border-circuit-500' : 'border-border'
+                'relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border transition-all duration-200',
+                i === active ? 'border-circuit-500 scale-102 ring-2 ring-circuit-100 shadow-sm' : 'border-border opacity-70 hover:opacity-100'
               )}
             >
               {m.type === 'image' ? (
-                <Image src={m.url} alt="" fill sizes="64px" className="object-cover" />
+                <Image src={getOptimizedMediaUrl(m.url)} alt="" fill sizes="64px" className="object-cover" />
               ) : (
-                <span className="flex h-full w-full items-center justify-center bg-ink-900 text-xs text-white">▶</span>
+                <span className="flex h-full w-full items-center justify-center bg-ink-900 text-xs text-white font-bold">▶</span>
               )}
             </button>
           ))}

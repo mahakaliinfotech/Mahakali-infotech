@@ -3,6 +3,7 @@ import { dbConnect } from '@/lib/db';
 import Product from '@/models/Product';
 import { getSession } from '@/lib/auth';
 import { uploadMedia, deleteMedia } from '@/lib/cloudinary';
+import { invalidateAllPublicCache } from '@/lib/cache';
 
 export async function GET(_request, { params }) {
   const conn = await dbConnect();
@@ -36,15 +37,17 @@ export async function PUT(request, { params }) {
   const videoFiles = form.getAll('videos').filter((f) => f instanceof File && f.size > 0);
 
   const newImages = await Promise.all(
-    imageFiles.map(async (file) => {
+    imageFiles.map(async (file, idx) => {
       const buffer = Buffer.from(await file.arrayBuffer());
-      return uploadMedia(buffer, 'mahakali-infotech/products', 'image');
+      const publicId = `${product.slug}-img-upd-${idx + 1}-${Date.now()}`;
+      return uploadMedia(buffer, 'mahakali-infotech/products', 'image', publicId);
     })
   );
   const newVideos = await Promise.all(
-    videoFiles.map(async (file) => {
+    videoFiles.map(async (file, idx) => {
       const buffer = Buffer.from(await file.arrayBuffer());
-      return uploadMedia(buffer, 'mahakali-infotech/products', 'video');
+      const publicId = `${product.slug}-vid-upd-${idx + 1}-${Date.now()}`;
+      return uploadMedia(buffer, 'mahakali-infotech/products', 'video', publicId);
     })
   );
 
@@ -57,10 +60,13 @@ export async function PUT(request, { params }) {
   if (form.has('specifications')) product.specifications = JSON.parse(form.get('specifications'));
   if (form.has('isFeatured')) product.isFeatured = form.get('isFeatured') === 'true';
   if (form.has('inStock')) product.inStock = form.get('inStock') !== 'false';
+  if (form.has('isActive')) product.isActive = form.get('isActive') !== 'false';
   product.images = [...product.images, ...newImages];
   product.videos = [...product.videos, ...newVideos];
 
   await product.save();
+
+  await invalidateAllPublicCache();
 
   return NextResponse.json({ product });
 }
@@ -80,6 +86,8 @@ export async function DELETE(_request, { params }) {
     ...product.videos.map((m) => deleteMedia(m.public_id, 'video')),
   ]);
   await product.deleteOne();
+
+  await invalidateAllPublicCache();
 
   return NextResponse.json({ ok: true });
 }
